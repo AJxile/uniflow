@@ -1,0 +1,18 @@
+# Store all text files with Linux line endings (LF).
+# Windows, WSL and Linux VMs then share identical files, and shell scripts
+# and Dockerfiles don't break inside Linux containers.
+* text=auto eol=lf
+
+# Windows-only scripts keep Windows line endings.
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+
+# Binary files: never touch them.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.pdf binary
+*.zip binary
