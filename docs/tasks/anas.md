@@ -1,0 +1,81 @@
+# Anas: Equipment, Integration & DevOps
+
+Branch: `Anas`. Tick a box (`[x]`) when the task is done and tested.
+Source: UniFlow technical design. Week numbers are the design's proposed roadmap.
+
+## 0. Project setup
+
+- [x] Create the GitHub repository and folder layout
+- [x] Add README, `.gitignore` and `.gitattributes`
+- [x] Invite Islem and Tesnim
+
+## 1. Docker Compose base (week 1, MVP)
+
+Needed by everyone, so it comes first.
+
+- [ ] `docker-compose.yml` with one Kafka broker (KRaft mode) and PostgreSQL
+- [ ] One database and one login per service
+- [ ] Persistent volumes, health checks and a private network
+- [ ] `.env.example` with every setting, no real passwords
+- [ ] Smoke test: send and receive one Kafka message (with Tesnim)
+- [ ] README: how to start and stop the stack
+
+## 2. Analytics service, port 8006 (week 3, MVP)
+
+- [ ] FastAPI project with health endpoint and Dockerfile
+- [ ] Tables: `daily_statistics`, `resource_usage`, `processed_events`
+- [ ] Kafka consumer group for `booking-events`, `campus-events`, `equipment-events`
+- [ ] Ignore duplicate events using `event_id`
+- [ ] Commit offsets only after the data is saved
+- [ ] `GET /api/analytics/overview` (admin only)
+- [ ] Reservations per day, most requested resource types, booking status breakdown
+- [ ] Room utilization
+- [ ] Tests, using fake events until the other services are ready
+
+## 3. Equipment service, port 8004 (week 4)
+
+- [ ] FastAPI project with health endpoint and Dockerfile
+- [ ] Tables: `equipment`, `loans`, `outbox_events`
+- [ ] `GET /api/equipment`: list stock
+- [ ] `POST /api/loans`: borrow, returns 409 when out of stock
+- [ ] `POST /api/loans/{id}/return`: return equipment
+- [ ] Stock updates inside a transaction, quantities never negative
+- [ ] Outbox worker publishing `EquipmentBorrowed` and `EquipmentReturned` to `equipment-events`
+- [ ] JWT, role and ownership checks
+- [ ] Tests, including two people borrowing the last item at once
+
+## 4. Nginx API gateway
+
+- [ ] Route `/api/...` to each service
+- [ ] Forward the `Authorization` header and a correlation ID
+- [ ] Only the gateway is reachable from outside the private network
+
+## 5. Containers for all services
+
+- [ ] Shared Dockerfile pattern the whole team can copy
+- [ ] Add each service to `docker-compose.yml` as it becomes ready
+- [ ] Three-broker Kafka setup (with Tesnim)
+
+## 6. Monitoring (week 6)
+
+- [ ] Prometheus collecting metrics from the services and a Kafka exporter
+- [ ] Grafana dashboards: consumer lag, throughput, outbox age, failed events
+- [ ] Grafana dashboards: API latency, errors, CPU and memory
+
+## 7. Integration and failure tests (week 6)
+
+- [ ] Consumer stop and restart: missed events are processed afterwards
+- [ ] Duplicate and invalid events: no double effects, invalid ones set aside
+- [ ] Kafka outage: outbox keeps events and sends them later
+- [ ] One broker down out of three: the system keeps working
+- [ ] Scale a consumer group and measure lag
+- [ ] Load test with Locust, recording real results
+
+## To agree with the team
+
+- [ ] Event envelope, event names and topic names (Tesnim)
+- [ ] JWT secret or key, claims and role names (Islem)
+- [ ] Which Kafka client library everyone uses
+- [ ] How Analytics gets the room data needed for utilization (Islem)
+- [ ] Endpoint for a user's own loans: the UI shows due dates, but the design lists no endpoint
+- [ ] Who owns the Audit service and the `notification-dlq` recovery worker
