@@ -13,12 +13,12 @@ Source: UniFlow technical design. Week numbers are the design's proposed roadmap
 
 Needed by everyone, so it comes first.
 
-- [ ] `docker-compose.yml` with one Kafka broker (KRaft mode) and PostgreSQL
-- [ ] One database and one login per service
-- [ ] Persistent volumes, health checks and a private network
-- [ ] `.env.example` with every setting, no real passwords
-- [ ] Smoke test: send and receive one Kafka message (with Tesnim)
-- [ ] README: how to start and stop the stack
+- [x] `docker-compose.yml` with one Kafka broker (KRaft mode) and PostgreSQL
+- [x] One database and one login per service
+- [x] Persistent volumes, health checks and a private network
+- [x] `.env.example` with every setting, no real passwords
+- [x] Smoke test: send and receive one Kafka message
+- [x] README: how to start and stop the stack
 
 ## 2. Analytics service, port 8006 (week 3, MVP)
 

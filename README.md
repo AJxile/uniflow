@@ -2,7 +2,7 @@
 
 A distributed campus management system for **room reservations**, **campus events** and **equipment borrowing**, built on microservices and Apache Kafka.
 
-> Status: project setup. Nothing runs yet.
+> Status: Kafka and PostgreSQL run locally. No services yet.
 
 ## Tech stack
 
@@ -51,7 +51,37 @@ git clone https://github.com/AJxile/uniflow.git
 cd uniflow
 ```
 
-How to start the stack will be added with `docker-compose.yml`.
+Create your settings file, then open `.env` and change the passwords:
+
+```bash
+cp .env.example .env
+```
+
+Start Kafka and PostgreSQL:
+
+```bash
+docker compose up -d --wait
+```
+
+| Task | Command |
+|---|---|
+| See what is running | `docker compose ps` |
+| Read the logs | `docker compose logs -f kafka` |
+| Stop, keep the data | `docker compose down` |
+| Stop and **delete all data** | `docker compose down -v` |
+
+### Addresses
+
+| | From a container | From your own machine |
+|---|---|---|
+| Kafka | `kafka:9092` | `127.0.0.1:9094` |
+| PostgreSQL | `postgres:5432` | `127.0.0.1:5433` |
+
+Each service has its own database and login, for example `equipment_db` with
+`equipment_user`. The password is `EQUIPMENT_DB_PASSWORD` in `.env`.
+
+PostgreSQL reads the passwords only the first time it starts. After changing
+them, run `docker compose down -v` (this deletes all local data) and start again.
 
 ## Working together
 
