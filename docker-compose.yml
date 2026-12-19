@@ -82,6 +82,22 @@ services:
     networks:
       - uniflow
 
+  analytics:
+    build: ./services/analytics
+    restart: unless-stopped
+    environment:
+      DB_HOST: postgres
+      DB_NAME: analytics_db
+      DB_USER: analytics_user
+      DB_PASSWORD: ${ANALYTICS_DB_PASSWORD:?missing in .env}
+    ports:
+      - "127.0.0.1:8006:8006"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - uniflow
+
 volumes:
   postgres-data:
   kafka-data:

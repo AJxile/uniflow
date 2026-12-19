@@ -2,7 +2,7 @@
 
 A distributed campus management system for **room reservations**, **campus events** and **equipment borrowing**, built on microservices and Apache Kafka.
 
-> Status: Kafka and PostgreSQL run locally. No services yet.
+> Status: Kafka, PostgreSQL and a basic Analytics service (health checks only) run locally.
 
 ## Tech stack
 
@@ -57,10 +57,10 @@ Create your settings file, then open `.env` and change the passwords:
 cp .env.example .env
 ```
 
-Start Kafka and PostgreSQL:
+Start everything:
 
 ```bash
-docker compose up -d --wait
+docker compose up -d --build --wait
 ```
 
 | Task | Command |
@@ -76,12 +76,19 @@ docker compose up -d --wait
 |---|---|---|
 | Kafka | `kafka:9092` | `127.0.0.1:9094` |
 | PostgreSQL | `postgres:5432` | `127.0.0.1:5433` |
+| Analytics | `analytics:8006` | `http://127.0.0.1:8006/docs` |
 
 Each service has its own database and login, for example `equipment_db` with
 `equipment_user`. The password is `EQUIPMENT_DB_PASSWORD` in `.env`.
 
 PostgreSQL reads the passwords only the first time it starts. After changing
 them, run `docker compose down -v` (this deletes all local data) and start again.
+
+### Tests
+
+```bash
+docker build --target test --output type=cacheonly --progress=plain services/analytics
+```
 
 ## Working together
 
