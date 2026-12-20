@@ -2,7 +2,7 @@
 
 A distributed campus management system for **room reservations**, **campus events** and **equipment borrowing**, built on microservices and Apache Kafka.
 
-> Status: Kafka, PostgreSQL and a basic Analytics service (health checks only) run locally.
+> Status: Kafka, PostgreSQL and a basic Analytics service (health checks and empty tables) run locally.
 
 ## Tech stack
 
@@ -89,6 +89,15 @@ them, run `docker compose down -v` (this deletes all local data) and start again
 ```bash
 docker build --target test --output type=cacheonly --progress=plain services/analytics
 ```
+
+The first run installs PostgreSQL for the tests and takes a few minutes. Later
+runs are much faster.
+
+### Analytics tables
+
+The service creates or updates its tables each time it starts, using Alembic.
+After changing `app/models.py`, add a file in `services/analytics/migrations/versions`.
+Never edit a migration that others already ran: add a new one.
 
 ## Working together
 

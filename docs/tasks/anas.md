@@ -23,7 +23,7 @@ Needed by everyone, so it comes first.
 ## 2. Analytics service, port 8006 (week 3, MVP)
 
 - [x] FastAPI project with health endpoint and Dockerfile
-- [ ] Tables: `daily_statistics`, `resource_usage`, `processed_events`
+- [x] Tables: `daily_statistics`, `resource_usage`, `processed_events`
 - [ ] Kafka consumer group for `booking-events`, `campus-events`, `equipment-events`
 - [ ] Ignore duplicate events using `event_id`
 - [ ] Commit offsets only after the data is saved
