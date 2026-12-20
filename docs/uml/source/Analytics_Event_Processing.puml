@@ -1,0 +1,102 @@
+@startuml Analytics_Event_Processing
+title UniFlow - Analytics Event Processing
+
+autonumber "<b>0"
+skinparam shadowing false
+skinparam sequenceMessageAlign center
+skinparam defaultFontName "Segoe UI"
+skinparam defaultFontSize 11
+skinparam ArrowFontSize 10
+skinparam ArrowColor #555555
+skinparam ArrowThickness 1.1
+skinparam roundCorner 6
+skinparam actor {
+    BackgroundColor #FFF3E0
+    BorderColor #FB8C00
+    FontColor #4E342E
+}
+skinparam participant {
+    BackgroundColor #E3F2FD
+    BorderColor #1976D2
+    FontColor #0D47A1
+}
+skinparam database {
+    BackgroundColor #F3E5F5
+    BorderColor #6A1B9A
+    FontColor #4A148C
+}
+skinparam queue {
+    BackgroundColor #FFEBEE
+    BorderColor #C62828
+    FontColor #B71C1C
+}
+skinparam sequence {
+    LifeLineBorderColor #90A4AE
+    LifeLineBackgroundColor #ECEFF1
+    GroupBackgroundColor #F5F5F5
+    GroupBorderColor #607D8B
+    GroupHeaderFontStyle bold
+}
+skinparam note {
+    BackgroundColor #FFFDE7
+    BorderColor #F9A825
+    FontColor #4E342E
+}
+
+queue "Apache Kafka" as Kafka
+participant "Kafka Consumer" as Consumer
+participant "Event Validator" as Validator
+participant "Analytics Service" as Service
+participant "Analytics Repository" as Repository
+database "Analytics Database" as DB
+
+group #E3F2FD **1 · Message Delivery**
+    Kafka -> Consumer : Deliver event
+    Consumer -> Validator : Validate message
+end
+
+alt #FFEBEE Invalid message
+    Validator --> Consumer : Validation failed
+    Consumer -> Kafka : Send to dead letter topic
+    Consumer -> Kafka : Commit offset
+
+else #E8F5E9 Valid message
+    Validator --> Consumer : Valid event
+    Consumer -> Service : Process event
+    activate Service
+    Service -> Repository : Save statistics
+    activate Repository
+    group #F3E5F5 **2 · Idempotency Check**
+        Repository -> DB : BEGIN TRANSACTION
+        Repository -> DB : INSERT processed event (event_id)
+        DB --> Repository : Inserted or already there
+    end
+
+    alt #FFF8E1 Duplicate: already counted
+        Repository -> DB : ROLLBACK
+        Repository --> Service : Duplicate
+        Service --> Consumer : Nothing to do
+        Consumer -> Kafka : Commit offset
+
+    else #E8F5E9 New event
+        group #F3E5F5 **3 · Transactional Persistence**
+            Repository -> DB : UPDATE daily statistics
+            Repository -> DB : UPDATE resource usage
+            Repository -> DB : COMMIT
+            Repository --> Service : Statistics saved
+            deactivate Repository
+        end
+        Service --> Consumer : Processing successful
+        deactivate Service
+        Consumer -> Kafka : Commit offset
+    end
+end
+
+note over Service, DB
+  **Never count twice, never lose an event**
+  The event_id and the statistics are saved together.
+  The offset is committed only afterwards, so after a
+  crash Kafka delivers the event again and the
+  duplicate check protects the totals.
+end note
+@enduml

@@ -1,0 +1,116 @@
+@startuml Equipment_Return
+title UniFlow - Equipment Return
+
+autonumber "<b>0"
+skinparam shadowing false
+skinparam sequenceMessageAlign center
+skinparam defaultFontName "Segoe UI"
+skinparam defaultFontSize 11
+skinparam ArrowFontSize 10
+skinparam ArrowColor #555555
+skinparam ArrowThickness 1.1
+skinparam roundCorner 6
+skinparam actor {
+    BackgroundColor #FFF3E0
+    BorderColor #FB8C00
+    FontColor #4E342E
+}
+skinparam participant {
+    BackgroundColor #E3F2FD
+    BorderColor #1976D2
+    FontColor #0D47A1
+}
+skinparam database {
+    BackgroundColor #F3E5F5
+    BorderColor #6A1B9A
+    FontColor #4A148C
+}
+skinparam queue {
+    BackgroundColor #FFEBEE
+    BorderColor #C62828
+    FontColor #B71C1C
+}
+skinparam sequence {
+    LifeLineBorderColor #90A4AE
+    LifeLineBackgroundColor #ECEFF1
+    GroupBackgroundColor #F5F5F5
+    GroupBorderColor #607D8B
+    GroupHeaderFontStyle bold
+}
+skinparam note {
+    BackgroundColor #FFFDE7
+    BorderColor #F9A825
+    FontColor #4E342E
+}
+
+actor "Campus User" as User
+participant "Equipment API" as API
+participant "Equipment Controller" as Controller
+participant "Equipment Service" as Service
+participant "Equipment Repository" as Repository
+database "Equipment Database" as DB
+participant "Outbox Publisher" as Outbox
+queue "Apache Kafka" as Kafka
+
+group #E3F2FD **Inbound Request**
+    User -> API : POST /api/loans/{id}/return
+    API -> API : Check JWT
+    API -> Controller : Forward request
+    Controller -> Service : return_loan(loan_id, user)
+end
+
+activate Service
+Service -> Repository : Find loan
+Repository -> DB : SELECT loan
+DB --> Repository : Loan or nothing
+Repository --> Service : Result
+Service -> Service : Check loan and owner
+
+alt #FFEBEE Return not allowed
+    Service --> Controller : Error
+    Controller --> API : HTTP 404, 403 or 409
+    API --> User : Return refused
+    note right of API
+      404: loan does not exist
+      403: loan belongs to someone else
+      409: loan was already returned
+    end note
+
+else #E8F5E9 Active loan
+    group #F3E5F5 **Transactional Persistence (Outbox Pattern)**
+        Service -> Repository : Save return
+        activate Repository
+        Repository -> DB : BEGIN TRANSACTION
+        Repository -> DB : UPDATE loan to RETURNED only if still active
+        Repository -> DB : UPDATE stock, add quantity back
+        Repository -> DB : INSERT outbox event
+        Repository -> DB : COMMIT
+        Repository --> Service : Return persisted
+        deactivate Repository
+    end
+    note right of Repository
+      **Clicked twice**
+      If the loan is no longer active,
+      the transaction is rolled back (409),
+      so stock is never added twice.
+    end note
+    Service --> Controller : Loan returned
+    deactivate Service
+    Controller --> API : HTTP 200
+    API --> User : Returned
+
+    group #FFF8E1 **Asynchronous Publication**
+        Outbox -> DB : Read unpublished events
+        DB --> Outbox : Pending outbox records
+        Outbox -> Kafka : Publish EquipmentReturned
+        Kafka --> Outbox : Broker acknowledgement
+        Outbox -> DB : Mark outbox event as published
+    end
+end
+
+note over Outbox, Kafka
+  **If Kafka is down**
+  The row stays in the outbox
+  and is sent later.
+end note
+@enduml

@@ -1,0 +1,85 @@
+@startuml API_Gateway_and_Deployment
+title UniFlow - API Gateway and Deployment
+
+left to right direction
+skinparam shadowing false
+skinparam componentStyle rectangle
+skinparam packageStyle rectangle
+skinparam roundCorner 8
+skinparam defaultFontName "Segoe UI"
+skinparam defaultFontSize 11
+skinparam ArrowFontSize 10
+skinparam ArrowColor #555555
+skinparam ArrowThickness 1.2
+skinparam package {
+    BackgroundColor #FAFAFA
+    BorderColor #B0BEC5
+    FontStyle bold
+    FontSize 12
+}
+skinparam component {
+    BackgroundColor #E3F2FD
+    BorderColor #1976D2
+    FontColor #0D47A1
+}
+skinparam database {
+    BackgroundColor #F3E5F5
+    BorderColor #6A1B9A
+    FontColor #4A148C
+}
+skinparam queue {
+    BackgroundColor #FFEBEE
+    BorderColor #C62828
+    FontColor #B71C1C
+}
+skinparam actor {
+    BackgroundColor #FFF3E0
+    BorderColor #FB8C00
+    FontColor #4E342E
+}
+skinparam note {
+    BackgroundColor #FFFDE7
+    BorderColor #F9A825
+    FontColor #4E342E
+}
+
+actor "Campus User" as User
+component "Web App\n(React)" as Web
+
+package "Docker Compose (private network)" {
+    component "API Gateway\n(Nginx)" as Gateway #FFF3E0
+    package "API Services" as Apis #E8F5E9 {
+        component "Auth :8001" as Auth
+        component "Booking :8002" as Booking
+        component "Event :8003" as Event
+        component "Equipment :8004" as Equipment
+    }
+    package "Consumer Services" as Consumers #F5F5F5 {
+        component "Notification :8005" as Notification
+        component "Analytics :8006" as Analytics
+        component "Audit :8007" as Audit
+    }
+    queue "Apache Kafka" as Kafka
+    database "PostgreSQL\n(one database and\none login per service)" as DB
+}
+
+User --> Web
+Web --> Gateway : /api/...
+Gateway --> Auth : /auth, /users
+Gateway --> Booking : /rooms, /bookings
+Gateway --> Event : /events
+Gateway --> Equipment : /equipment, /loans
+Gateway ---> Notification : /notifications
+Gateway ---> Analytics : /analytics
+Gateway ---> Audit : /audit
+Apis ---> Kafka : publish\n(Booking and Event\nalso consume)
+Kafka <--- Consumers : consume
+Apis ---> DB
+Consumers ---> DB
+
+note bottom of Gateway
+  The only door from outside.
+  Forwards the login token
+  and a correlation ID.
+end note
+@enduml

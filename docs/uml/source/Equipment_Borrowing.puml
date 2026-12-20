@@ -1,0 +1,117 @@
+@startuml Equipment_Borrowing
+title UniFlow - Equipment Borrowing and Kafka Publication
+
+autonumber "<b>0"
+skinparam shadowing false
+skinparam sequenceMessageAlign center
+skinparam defaultFontName "Segoe UI"
+skinparam defaultFontSize 11
+skinparam ArrowFontSize 10
+skinparam ArrowColor #555555
+skinparam ArrowThickness 1.1
+skinparam roundCorner 6
+skinparam actor {
+    BackgroundColor #FFF3E0
+    BorderColor #FB8C00
+    FontColor #4E342E
+}
+skinparam participant {
+    BackgroundColor #E3F2FD
+    BorderColor #1976D2
+    FontColor #0D47A1
+}
+skinparam database {
+    BackgroundColor #F3E5F5
+    BorderColor #6A1B9A
+    FontColor #4A148C
+}
+skinparam queue {
+    BackgroundColor #FFEBEE
+    BorderColor #C62828
+    FontColor #B71C1C
+}
+skinparam sequence {
+    LifeLineBorderColor #90A4AE
+    LifeLineBackgroundColor #ECEFF1
+    GroupBackgroundColor #F5F5F5
+    GroupBorderColor #607D8B
+    GroupHeaderFontStyle bold
+}
+skinparam note {
+    BackgroundColor #FFFDE7
+    BorderColor #F9A825
+    FontColor #4E342E
+}
+
+actor "Campus User" as User
+participant "Equipment API" as API
+participant "Equipment Controller" as Controller
+participant "Equipment Service" as Service
+participant "Equipment Repository" as Repository
+database "Equipment Database" as DB
+participant "Outbox Publisher" as Outbox
+queue "Apache Kafka" as Kafka
+
+group #E3F2FD **Inbound Request**
+    User -> API : POST /api/loans
+    API -> API : Check JWT and request data
+    API -> Controller : Forward request
+    Controller -> Service : borrow(user, equipment_id, quantity)
+end
+note right of API
+  Missing or invalid token: HTTP 401
+  Invalid data: HTTP 422
+end note
+
+activate Service
+Service -> Repository : Save loan
+activate Repository
+Repository -> DB : BEGIN TRANSACTION
+Repository -> DB : UPDATE stock only if enough is available
+note right of Repository
+  **Two people, one last item**
+  The check and the update are one
+  step, so only one request can win.
+end note
+
+alt #FFEBEE Not enough stock
+    DB --> Repository : 0 rows updated
+    Repository -> DB : ROLLBACK
+    Repository --> Service : Out of stock
+    Service --> Controller : Conflict
+    Controller --> API : HTTP 409
+    API --> User : Out of stock
+    note right of API
+      If the equipment does not exist
+      at all, the answer is HTTP 404.
+    end note
+
+else #E8F5E9 Stock available
+    group #F3E5F5 **Transactional Persistence (Outbox Pattern)**
+        DB --> Repository : 1 row updated
+        Repository -> DB : INSERT loan
+        Repository -> DB : INSERT outbox event
+        Repository -> DB : COMMIT
+        Repository --> Service : Loan persisted
+        deactivate Repository
+    end
+    Service --> Controller : Loan created
+    deactivate Service
+    Controller --> API : HTTP 201
+    API --> User : Borrowed, with due date
+
+    group #FFF8E1 **Asynchronous Publication**
+        Outbox -> DB : Read unpublished events
+        DB --> Outbox : Pending outbox records
+        Outbox -> Kafka : Publish EquipmentBorrowed
+        Kafka --> Outbox : Broker acknowledgement
+        Outbox -> DB : Mark outbox event as published
+    end
+end
+
+note over Outbox, Kafka
+  **If Kafka is down**
+  The row stays in the outbox
+  and is sent later.
+end note
+@enduml

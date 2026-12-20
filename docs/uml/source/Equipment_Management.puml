@@ -1,0 +1,66 @@
+@startuml Equipment_Management
+title UniFlow - Equipment Management Service Architecture
+
+left to right direction
+skinparam shadowing false
+skinparam componentStyle rectangle
+skinparam packageStyle rectangle
+skinparam roundCorner 8
+skinparam defaultFontName "Segoe UI"
+skinparam defaultFontSize 11
+skinparam ArrowFontSize 10
+skinparam ArrowColor #555555
+skinparam ArrowThickness 1.2
+skinparam package {
+    BackgroundColor #FAFAFA
+    BorderColor #B0BEC5
+    FontStyle bold
+    FontSize 12
+}
+skinparam component {
+    BackgroundColor #E3F2FD
+    BorderColor #1976D2
+    FontColor #0D47A1
+}
+skinparam database {
+    BackgroundColor #F3E5F5
+    BorderColor #6A1B9A
+    FontColor #4A148C
+}
+skinparam queue {
+    BackgroundColor #FFEBEE
+    BorderColor #C62828
+    FontColor #B71C1C
+}
+skinparam actor {
+    BackgroundColor #FFF3E0
+    BorderColor #FB8C00
+    FontColor #4E342E
+}
+skinparam note {
+    BackgroundColor #FFFDE7
+    BorderColor #F9A825
+    FontColor #4E342E
+}
+
+actor "Campus User" as User
+
+package "Equipment Management Service (port 8004)" {
+    component "Equipment API\n(FastAPI)" as API
+    component "Equipment Controller" as Controller
+    component "Equipment Service\n(Business Logic)" as Service
+    component "Equipment Repository" as Repository
+    component "Outbox Publisher\n(Kafka Producer)" as Outbox
+    database "Equipment Database\n(PostgreSQL)\n\nequipment\nloans\noutbox_events" as DB
+}
+
+queue "equipment-events\n(Apache Kafka)" as Kafka
+
+User --> API : List, borrow, return\n(through the gateway)
+API --> Controller
+Controller --> Service
+Service --> Repository
+Repository --> DB : Stock, loan and outbox row\nin one transaction
+DB <-- Outbox : Read pending events,\nmark as published
+Outbox --> Kafka : EquipmentBorrowed\nEquipmentReturned
+@enduml

@@ -1,0 +1,72 @@
+@startuml Analytics
+title UniFlow - Analytics Service Architecture
+
+left to right direction
+skinparam shadowing false
+skinparam componentStyle rectangle
+skinparam packageStyle rectangle
+skinparam roundCorner 8
+skinparam defaultFontName "Segoe UI"
+skinparam defaultFontSize 11
+skinparam ArrowFontSize 10
+skinparam ArrowColor #555555
+skinparam ArrowThickness 1.2
+skinparam package {
+    BackgroundColor #FAFAFA
+    BorderColor #B0BEC5
+    FontStyle bold
+    FontSize 12
+}
+skinparam component {
+    BackgroundColor #E3F2FD
+    BorderColor #1976D2
+    FontColor #0D47A1
+}
+skinparam database {
+    BackgroundColor #F3E5F5
+    BorderColor #6A1B9A
+    FontColor #4A148C
+}
+skinparam queue {
+    BackgroundColor #FFEBEE
+    BorderColor #C62828
+    FontColor #B71C1C
+}
+skinparam actor {
+    BackgroundColor #FFF3E0
+    BorderColor #FB8C00
+    FontColor #4E342E
+}
+skinparam note {
+    BackgroundColor #FFFDE7
+    BorderColor #F9A825
+    FontColor #4E342E
+}
+
+actor "Administrator" as Admin
+
+queue "booking-events" as Booking
+queue "campus-events" as Campus
+queue "equipment-events" as Equipment
+
+package "Analytics Service (port 8006)" {
+    component "Analytics API\n(FastAPI)" as API
+    component "Analytics Controller" as Controller
+    component "Kafka Consumer\n(Analytics group)" as Consumer
+    component "Event Validator" as Validator
+    component "Analytics Service\n(Business Logic)" as Service
+    component "Analytics Repository" as Repository
+    database "Analytics Database\n(PostgreSQL)\n\ndaily_statistics\nresource_usage\nprocessed_events" as DB
+}
+
+Admin --> API : GET /api/analytics/overview\n(through the gateway)
+API --> Controller
+Controller --> Service : Read statistics
+Booking --> Consumer
+Campus --> Consumer
+Equipment --> Consumer
+Consumer --> Validator
+Validator --> Service : Count valid events
+Service --> Repository
+Repository --> DB
+@enduml

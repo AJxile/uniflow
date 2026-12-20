@@ -1,0 +1,69 @@
+@startuml Monitoring
+title UniFlow - Monitoring
+
+left to right direction
+skinparam shadowing false
+skinparam componentStyle rectangle
+skinparam packageStyle rectangle
+skinparam roundCorner 8
+skinparam defaultFontName "Segoe UI"
+skinparam defaultFontSize 11
+skinparam ArrowFontSize 10
+skinparam ArrowColor #555555
+skinparam ArrowThickness 1.2
+skinparam package {
+    BackgroundColor #FAFAFA
+    BorderColor #B0BEC5
+    FontStyle bold
+    FontSize 12
+}
+skinparam component {
+    BackgroundColor #E3F2FD
+    BorderColor #1976D2
+    FontColor #0D47A1
+}
+skinparam database {
+    BackgroundColor #F3E5F5
+    BorderColor #6A1B9A
+    FontColor #4A148C
+}
+skinparam queue {
+    BackgroundColor #FFEBEE
+    BorderColor #C62828
+    FontColor #B71C1C
+}
+skinparam actor {
+    BackgroundColor #FFF3E0
+    BorderColor #FB8C00
+    FontColor #4E342E
+}
+skinparam note {
+    BackgroundColor #FFFDE7
+    BorderColor #F9A825
+    FontColor #4E342E
+}
+
+actor "Administrator" as Admin
+
+package "Monitoring" #FFF8E1 {
+    component "Grafana\n(dashboards)" as Grafana
+    component "Prometheus\n(collects and stores metrics)" as Prometheus
+}
+
+package "Metric Sources" #E8F5E9 {
+    component "UniFlow services\n(/metrics)" as Services
+    component "Kafka Exporter" as KafkaExp
+    component "Container Metrics Exporter" as Containers
+}
+
+queue "Apache Kafka" as Kafka
+component "Docker containers" as Docker
+
+Admin --> Grafana : View dashboards
+Grafana --> Prometheus : Query metrics
+Prometheus --> Services : Latency, errors, outbox age,\nfailed events
+Prometheus --> KafkaExp : Consumer lag, throughput,\nbroker availability
+Prometheus --> Containers : CPU and memory
+KafkaExp --> Kafka : Read offsets
+Containers --> Docker : Read usage
+@enduml
