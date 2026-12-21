@@ -12,6 +12,7 @@ os.environ.update(
     DB_NAME="analytics_db",
     DB_USER="analytics_user",
     DB_PASSWORD="test",
+    JWT_SECRET="test-secret-that-is-long-enough-for-hs256",
 )
 
 from alembic import command  # noqa: E402

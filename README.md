@@ -2,8 +2,8 @@
 
 A distributed campus management system for **room reservations**, **campus events** and **equipment borrowing**, built on microservices and Apache Kafka.
 
-> Status: Kafka, PostgreSQL and Analytics run locally. Analytics reads Kafka messages and
-> counts them, but has no statistics endpoint yet.
+> Status: Kafka, PostgreSQL and Analytics run locally. Analytics reads Kafka messages,
+> counts them and shows the statistics at `GET /api/analytics/overview` (admins only).
 
 ## Tech stack
 
@@ -118,6 +118,18 @@ its `event_id`. It follows Tesnim's draft message format
 Messages it can never count are copied to `campus.events.analytics.dlq`, with the
 reason in the `dlq.error` header. Topic names are settings (`KAFKA_TOPICS`,
 `KAFKA_DLQ_TOPIC`), so they can follow whatever the team decides.
+
+### Login tokens (until the Auth service exists)
+
+Protected endpoints need a login token (JWT). Until Islem's Auth service decides
+the real format, tokens are signed with `JWT_SECRET` from `.env` (HS256) and
+contain `sub` (user id), `role`, `aud` = `uniflow` and `exp`. To get a test token:
+
+```bash
+docker compose exec analytics python -m app.dev_token admin
+```
+
+Then open `http://127.0.0.1:8006/docs`, click **Authorize** and paste it.
 
 ## Working together
 

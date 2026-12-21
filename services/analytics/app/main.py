@@ -1,8 +1,22 @@
 """UniFlow Analytics service: turns Kafka events into statistics."""
 
-from fastapi import FastAPI
+import logging
 
-from app.routes import health
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
+from sqlalchemy.exc import InterfaceError, OperationalError
 
-app = FastAPI(title="UniFlow Analytics", version="0.1.0")
+from app.routes import health, overview
+
+logger = logging.getLogger("uvicorn.error")
+
+app = FastAPI(title="UniFlow Analytics", version="0.2.0")
 app.include_router(health.router)
+app.include_router(overview.router)
+
+
+@app.exception_handler(OperationalError)
+@app.exception_handler(InterfaceError)
+def database_unavailable(request: Request, error: Exception) -> JSONResponse:
+    logger.warning("Database unavailable: %s", type(error).__name__)
+    return JSONResponse({"detail": "database unavailable"}, status_code=503)

@@ -18,6 +18,15 @@ class Settings(BaseSettings):
     kafka_topics: str = "campus.events"
     kafka_dlq_topic: str = "campus.events.analytics.dlq"
 
+    # Login tokens. A placeholder format until Islem's Auth service decides it.
+    jwt_secret: SecretStr
+    jwt_algorithm: str = "HS256"
+    jwt_audience: str = "uniflow"
+    admin_role: str = "admin"
+
+    # Used for room utilization: how long a room is open each day (08:00 to 20:00).
+    room_open_minutes_per_day: int = 720
+
     @property
     def topics(self) -> list[str]:
         return [topic.strip() for topic in self.kafka_topics.split(",") if topic.strip()]

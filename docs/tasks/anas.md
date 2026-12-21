@@ -27,10 +27,10 @@ Needed by everyone, so it comes first.
 - [x] Kafka consumer group (reads `campus.events`, following Tesnim's draft; topic names are a setting)
 - [x] Ignore duplicate events using `event_id`
 - [x] Commit offsets only after the data is saved
-- [ ] `GET /api/analytics/overview` (admin only)
-- [ ] Reservations per day, most requested resource types, booking status breakdown
-- [ ] Room utilization
-- [ ] Tests, using fake events until the other services are ready
+- [x] `GET /api/analytics/overview` (admin only, with a placeholder token format until Auth exists)
+- [x] Reservations per day, most requested resource types, booking status breakdown
+- [x] Room utilization per room (assumes rooms open 08:00 to 20:00; an overall figure needs the room list from Islem)
+- [x] Tests, using fake events until the other services are ready
 
 ## 3. Equipment service, port 8004 (week 4)
 

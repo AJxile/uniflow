@@ -1,6 +1,8 @@
 """Connection to analytics_db."""
 
-from sqlalchemy import URL, create_engine, text
+from collections.abc import Iterator
+
+from sqlalchemy import URL, Connection, create_engine, text
 
 from app.config import settings
 
@@ -17,6 +19,12 @@ engine = create_engine(
     pool_pre_ping=True,
     connect_args={"connect_timeout": 3},
 )
+
+
+def get_connection() -> Iterator[Connection]:
+    """A database connection for one request (a FastAPI dependency)."""
+    with engine.connect() as connection:
+        yield connection
 
 
 def check_database() -> None:

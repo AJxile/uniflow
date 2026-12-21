@@ -93,6 +93,7 @@ services:
       DB_USER: analytics_user
       DB_PASSWORD: ${ANALYTICS_DB_PASSWORD:?missing in .env}
       KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      JWT_SECRET: ${JWT_SECRET:?missing in .env}
     ports:
       - "127.0.0.1:8006:8006"
     depends_on:
