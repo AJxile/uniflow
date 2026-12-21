@@ -24,9 +24,9 @@ Needed by everyone, so it comes first.
 
 - [x] FastAPI project with health endpoint and Dockerfile
 - [x] Tables: `daily_statistics`, `resource_usage`, `processed_events`
-- [ ] Kafka consumer group for `booking-events`, `campus-events`, `equipment-events`
-- [ ] Ignore duplicate events using `event_id`
-- [ ] Commit offsets only after the data is saved
+- [x] Kafka consumer group (reads `campus.events`, following Tesnim's draft; topic names are a setting)
+- [x] Ignore duplicate events using `event_id`
+- [x] Commit offsets only after the data is saved
 - [ ] `GET /api/analytics/overview` (admin only)
 - [ ] Reservations per day, most requested resource types, booking status breakdown
 - [ ] Room utilization
@@ -73,9 +73,9 @@ Needed by everyone, so it comes first.
 
 ## To agree with the team
 
-- [ ] Event envelope, event names and topic names (Tesnim)
+- [ ] Event envelope, event names and topic names (Tesnim). Analytics follows her draft: one topic `campus.events`, fields `occurred_at` and `payload`
 - [ ] JWT secret or key, claims and role names (Islem)
-- [ ] Which Kafka client library everyone uses
+- [ ] Which Kafka client library everyone uses (Analytics uses `confluent-kafka`)
 - [ ] How Analytics gets the room data needed for utilization (Islem)
 - [ ] Endpoint for a user's own loans: the UI shows due dates, but the design lists no endpoint
 - [ ] Who owns the Audit service and the `notification-dlq` recovery worker

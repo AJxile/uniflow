@@ -82,18 +82,46 @@ services:
     networks:
       - uniflow
 
+  # Analytics API: the statistics, read by the dashboard.
   analytics:
     build: ./services/analytics
+    image: uniflow-analytics
     restart: unless-stopped
-    environment:
+    environment: &analytics-env
       DB_HOST: postgres
       DB_NAME: analytics_db
       DB_USER: analytics_user
       DB_PASSWORD: ${ANALYTICS_DB_PASSWORD:?missing in .env}
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
     ports:
       - "127.0.0.1:8006:8006"
     depends_on:
       postgres:
+        condition: service_healthy
+    networks:
+      - uniflow
+
+  # Analytics consumer: reads Kafka and saves the counts. Same image, other
+  # program. More copies: docker compose up -d --scale analytics-consumer=3
+  analytics-consumer:
+    image: uniflow-analytics
+    restart: unless-stopped
+    command: ["sh", "-c", "alembic upgrade head && exec python -m app.consumer"]
+    environment: *analytics-env
+    healthcheck:
+      # Healthy while the reading loop runs (it touches the file every second).
+      test: ["CMD", "python", "-c", "import os, sys, time; sys.exit(time.time() - os.path.getmtime('/tmp/consumer-alive') > 30)"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    depends_on:
+      analytics:
+        # Started first, so its image is built first.
+        condition: service_started
+      postgres:
+        condition: service_healthy
+      kafka:
         condition: service_healthy
     networks:
       - uniflow

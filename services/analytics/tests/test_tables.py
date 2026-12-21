@@ -1,43 +1,20 @@
 """These tests use a real PostgreSQL, which the Dockerfile starts."""
 
-import os
 from datetime import date
-from pathlib import Path
 
 import pytest
 from alembic import command
 from alembic.autogenerate import compare_metadata
-from alembic.config import Config
 from alembic.migration import MigrationContext
-from sqlalchemy import create_engine, inspect, select
+from sqlalchemy import inspect, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.models import Base, DailyStatistic, ProcessedEvent, ResourceUsage
-
-TEST_DATABASE_URL = os.environ.get("TEST_DATABASE_URL")
-pytestmark = pytest.mark.skipif(not TEST_DATABASE_URL, reason="TEST_DATABASE_URL is not set")
+from conftest import alembic_config
 
 TABLES = {"daily_statistics", "resource_usage", "processed_events"}
 DAY = date(2026, 12, 10)
-
-
-@pytest.fixture
-def connection():
-    """Empty tables, undone after each test."""
-    engine = create_engine(TEST_DATABASE_URL)
-    with engine.connect() as connection:
-        transaction = connection.begin()
-        command.upgrade(alembic_config(connection), "head")
-        yield connection
-        transaction.rollback()
-    engine.dispose()
-
-
-def alembic_config(connection):
-    config = Config(Path(__file__).parent.parent / "alembic.ini")
-    config.attributes["connection"] = connection
-    return config
 
 
 def test_migrations_create_exactly_the_tables_in_models(connection):

@@ -2,7 +2,8 @@
 
 A distributed campus management system for **room reservations**, **campus events** and **equipment borrowing**, built on microservices and Apache Kafka.
 
-> Status: Kafka, PostgreSQL and a basic Analytics service (health checks and empty tables) run locally.
+> Status: Kafka, PostgreSQL and Analytics run locally. Analytics reads Kafka messages and
+> counts them, but has no statistics endpoint yet.
 
 ## Tech stack
 
@@ -77,6 +78,7 @@ docker compose up -d --build --wait
 | Kafka | `kafka:9092` | `127.0.0.1:9094` |
 | PostgreSQL | `postgres:5432` | `127.0.0.1:5433` |
 | Analytics | `analytics:8006` | `http://127.0.0.1:8006/docs` |
+| Analytics consumer | no address: it only reads Kafka | `docker compose logs -f analytics-consumer` |
 
 Each service has its own database and login, for example `equipment_db` with
 `equipment_user`. The password is `EQUIPMENT_DB_PASSWORD` in `.env`.
@@ -98,6 +100,24 @@ runs are much faster.
 The service creates or updates its tables each time it starts, using Alembic.
 After changing `app/models.py`, add a file in `services/analytics/migrations/versions`.
 Never edit a migration that others already ran: add a new one.
+
+### Analytics consumer
+
+`analytics-consumer` reads `campus.events` and counts each message once, using
+its `event_id`. It follows Tesnim's draft message format
+(`docs/architecture/kafka_integration.md` on the `Tesnim` branch):
+
+```json
+{"event_id": "evt-1", "event_type": "BookingCreated",
+ "occurred_at": "2026-12-07T09:30:00Z", "source": "booking-service",
+ "version": 1, "aggregate_id": "BK-101",
+ "payload": {"room_id": "LAB-03",
+             "start_time": "2026-12-10T10:00:00Z", "end_time": "2026-12-10T12:00:00Z"}}
+```
+
+Messages it can never count are copied to `campus.events.analytics.dlq`, with the
+reason in the `dlq.error` header. Topic names are settings (`KAFKA_TOPICS`,
+`KAFKA_DLQ_TOPIC`), so they can follow whatever the team decides.
 
 ## Working together
 
