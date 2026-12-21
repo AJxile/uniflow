@@ -34,15 +34,15 @@ Needed by everyone, so it comes first.
 
 ## 3. Equipment service, port 8004 (week 4)
 
-- [ ] FastAPI project with health endpoint and Dockerfile
-- [ ] Tables: `equipment`, `loans`, `outbox_events`
-- [ ] `GET /api/equipment`: list stock
-- [ ] `POST /api/loans`: borrow, returns 409 when out of stock
-- [ ] `POST /api/loans/{id}/return`: return equipment
-- [ ] Stock updates inside a transaction, quantities never negative
-- [ ] Outbox worker publishing `EquipmentBorrowed` and `EquipmentReturned` to `equipment-events`
-- [ ] JWT, role and ownership checks
-- [ ] Tests, including two people borrowing the last item at once
+- [x] FastAPI project with health endpoint and Dockerfile
+- [x] Tables: `equipment`, `loans`, `outbox_events`
+- [x] `GET /api/equipment`: list stock (plus admin `POST` and `PATCH` to manage it)
+- [x] `POST /api/loans`: borrow, returns 409 when out of stock
+- [x] `POST /api/loans/{id}/return`: return equipment
+- [x] Stock updates inside a transaction, quantities never negative
+- [x] Outbox worker publishing `EquipmentBorrowed` and `EquipmentReturned` (to `campus.events`, following Tesnim's draft)
+- [x] JWT, role and ownership checks (placeholder token format until Auth exists)
+- [x] Tests, including ten people borrowing the last item at once
 
 ## 4. Nginx API gateway
 
@@ -77,5 +77,5 @@ Needed by everyone, so it comes first.
 - [ ] JWT secret or key, claims and role names (Islem)
 - [ ] Which Kafka client library everyone uses (Analytics uses `confluent-kafka`)
 - [ ] How Analytics gets the room data needed for utilization (Islem)
-- [ ] Endpoint for a user's own loans: the UI shows due dates, but the design lists no endpoint
+- [ ] Endpoint for a user's own loans: added as `GET /api/loans/me`, like `/bookings/me`. Tell the team
 - [ ] Who owns the Audit service and the `notification-dlq` recovery worker

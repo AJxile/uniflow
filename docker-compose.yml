@@ -127,6 +127,49 @@ services:
     networks:
       - uniflow
 
+  # Equipment API: stock, borrowing and returning.
+  equipment:
+    build: ./services/equipment
+    image: uniflow-equipment
+    restart: unless-stopped
+    environment: &equipment-env
+      DB_HOST: postgres
+      DB_NAME: equipment_db
+      DB_USER: equipment_user
+      DB_PASSWORD: ${EQUIPMENT_DB_PASSWORD:?missing in .env}
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      JWT_SECRET: ${JWT_SECRET:?missing in .env}
+    ports:
+      - "127.0.0.1:8004:8004"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - uniflow
+
+  # Equipment outbox publisher: sends saved messages to Kafka.
+  equipment-outbox:
+    image: uniflow-equipment
+    restart: unless-stopped
+    command: ["sh", "-c", "alembic upgrade head && exec python -m app.outbox"]
+    environment: *equipment-env
+    healthcheck:
+      test: ["CMD", "python", "-c", "import os, sys, time; sys.exit(time.time() - os.path.getmtime('/tmp/outbox-alive') > 30)"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    depends_on:
+      equipment:
+        # Started first, so its image is built first.
+        condition: service_started
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    networks:
+      - uniflow
+
 volumes:
   postgres-data:
   kafka-data:

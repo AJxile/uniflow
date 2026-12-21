@@ -2,8 +2,8 @@
 
 A distributed campus management system for **room reservations**, **campus events** and **equipment borrowing**, built on microservices and Apache Kafka.
 
-> Status: Kafka, PostgreSQL and Analytics run locally. Analytics reads Kafka messages,
-> counts them and shows the statistics at `GET /api/analytics/overview` (admins only).
+> Status: Kafka, PostgreSQL, Equipment and Analytics run locally. Equipment lends items
+> and publishes what happened to Kafka; Analytics counts it and shows the statistics.
 
 ## Tech stack
 
@@ -77,6 +77,8 @@ docker compose up -d --build --wait
 |---|---|---|
 | Kafka | `kafka:9092` | `127.0.0.1:9094` |
 | PostgreSQL | `postgres:5432` | `127.0.0.1:5433` |
+| Equipment | `equipment:8004` | `http://127.0.0.1:8004/docs` |
+| Equipment outbox | no address: it only sends to Kafka | `docker compose logs -f equipment-outbox` |
 | Analytics | `analytics:8006` | `http://127.0.0.1:8006/docs` |
 | Analytics consumer | no address: it only reads Kafka | `docker compose logs -f analytics-consumer` |
 
@@ -88,8 +90,11 @@ them, run `docker compose down -v` (this deletes all local data) and start again
 
 ### Tests
 
+Each service runs its tests inside its Docker build:
+
 ```bash
 docker build --target test --output type=cacheonly --progress=plain services/analytics
+docker build --target test --output type=cacheonly --progress=plain services/equipment
 ```
 
 The first run installs PostgreSQL for the tests and takes a few minutes. Later
@@ -118,6 +123,21 @@ its `event_id`. It follows Tesnim's draft message format
 Messages it can never count are copied to `campus.events.analytics.dlq`, with the
 reason in the `dlq.error` header. Topic names are settings (`KAFKA_TOPICS`,
 `KAFKA_DLQ_TOPIC`), so they can follow whatever the team decides.
+
+### Equipment
+
+| Endpoint | Who | What |
+|---|---|---|
+| `GET /api/equipment` | signed in | all items and how many are available |
+| `POST /api/equipment` | admin | add an item |
+| `PATCH /api/equipment/{id}` | admin | change the total (never below what is on loan) |
+| `POST /api/loans` | signed in | borrow; `409` when not enough is left |
+| `GET /api/loans/me` | signed in | your loans with due dates |
+| `POST /api/loans/{id}/return` | borrower or admin | return; `409` if already returned |
+
+Every borrow and return also saves a message in `outbox_events`, in the same
+transaction. `equipment-outbox` sends them to `campus.events` and keeps them while
+Kafka is down.
 
 ### Login tokens (until the Auth service exists)
 
