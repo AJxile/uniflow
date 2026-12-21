@@ -5,6 +5,8 @@ import uuid
 
 from sqlalchemy import create_engine, insert, select
 
+from prometheus_client import REGISTRY
+
 from app.models import OutboxEvent
 from app.outbox import BATCH, OutboxPublisher
 
@@ -70,6 +72,8 @@ def test_if_kafka_is_down_messages_wait_and_the_publisher_slows_down(connection,
     outbox.step()
     outbox.step()
     assert state(connection) == [(False, 2, "broker unavailable")] * 2
+    assert REGISTRY.get_sample_value("outbox_pending_messages") == 2
+    assert REGISTRY.get_sample_value("outbox_oldest_pending_age_seconds") >= 0
     assert sleeps == [1, 1, 1]
     assert outbox.delay == 4
 
@@ -77,6 +81,7 @@ def test_if_kafka_is_down_messages_wait_and_the_publisher_slows_down(connection,
     outbox.step()
     assert state(connection) == [(True, 2, "broker unavailable")] * 2
     assert outbox.delay == 1
+    assert REGISTRY.get_sample_value("outbox_pending_messages") == 0
 
 
 def test_a_full_batch_is_followed_by_the_next_without_waiting(connection, begin, tmp_path):

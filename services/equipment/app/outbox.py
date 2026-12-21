@@ -16,7 +16,8 @@ from pathlib import Path
 from typing import Any
 
 from confluent_kafka import KafkaException, Producer
-from sqlalchemy import select, update
+from prometheus_client import Counter, Gauge, start_http_server
+from sqlalchemy import func, select, update
 from sqlalchemy.exc import InterfaceError, OperationalError
 
 from app.config import settings
@@ -30,6 +31,12 @@ HEARTBEAT = Path("/tmp/outbox-alive")
 BATCH = 100
 MAX_DELAY_SECONDS = 30
 TEMPORARY_ERRORS = (OperationalError, InterfaceError)
+METRICS_PORT = 9100
+
+PUBLISHED = Counter("outbox_published_total", "Outbox messages Kafka confirmed")
+FAILED = Counter("outbox_failed_total", "Attempts to send an outbox message that failed")
+PENDING = Gauge("outbox_pending_messages", "Outbox messages not sent yet")
+OLDEST_AGE = Gauge("outbox_oldest_pending_age_seconds", "How long the oldest unsent message has waited")
 
 
 class OutboxPublisher:
@@ -98,10 +105,24 @@ class OutboxPublisher:
                 )
             return len(sent), len(failed)
 
+    def measure(self) -> None:
+        """Update the outbox gauges: how many wait, and for how long."""
+        with self.begin() as connection:
+            count, oldest = connection.execute(
+                select(func.count(), func.min(OutboxEvent.created_at)).where(
+                    OutboxEvent.published_at.is_(None)
+                )
+            ).one()
+        PENDING.set(count)
+        OLDEST_AGE.set((datetime.now(UTC) - oldest).total_seconds() if oldest else 0)
+
     def step(self) -> None:
         self.heartbeat.touch()
         try:
             sent, failed = self.publish_batch()
+            PUBLISHED.inc(sent)
+            FAILED.inc(failed)
+            self.measure()
         except TEMPORARY_ERRORS as error:
             log.warning("Database unavailable (%s), trying again in %ds", type(error).__name__, self.delay)
             self.backoff()
@@ -153,6 +174,7 @@ def main() -> None:
             "message.timeout.ms": 10000,
         }
     )
+    start_http_server(METRICS_PORT)
     publisher = OutboxPublisher(producer, engine.begin)
     signal.signal(signal.SIGTERM, publisher.stop)
     signal.signal(signal.SIGINT, publisher.stop)

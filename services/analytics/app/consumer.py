@@ -16,6 +16,8 @@ from pathlib import Path
 from typing import Any
 
 from confluent_kafka import Consumer, KafkaException, Message, Producer, TopicPartition
+from prometheus_client import Counter as Metric
+from prometheus_client import start_http_server
 from sqlalchemy import Connection
 
 from app.config import settings
@@ -28,6 +30,10 @@ log = logging.getLogger("analytics.consumer")
 HEARTBEAT = Path("/tmp/consumer-alive")
 MAX_DELAY_SECONDS = 30
 REPORT_EVERY_SECONDS = 60
+METRICS_PORT = 9100
+
+EVENTS = Metric("analytics_events_total", "Kafka messages handled", ["outcome"])
+RETRIES = Metric("analytics_retries_total", "Messages that will be tried again")
 
 
 class DeadLetterError(Exception):
@@ -90,6 +96,7 @@ class AnalyticsConsumer:
             log.warning(
                 "Will try %s again in %ds: %s", where(message), self.delay, type(error).__name__
             )
+            RETRIES.inc()
             self.rewind(message)
             self.wait(self.delay)
             self.delay = min(self.delay * 2, MAX_DELAY_SECONDS)
@@ -102,6 +109,7 @@ class AnalyticsConsumer:
         if result.outcome is Outcome.REJECTED:
             self.dead_letter(message, result.reason)
         self.totals[result.outcome] += 1
+        EVENTS.labels(result.outcome).inc()
         log.debug("%s %s: %s", where(message), result.event_id, result.outcome)
 
     def dead_letter(self, message: Message, reason: str) -> None:
@@ -180,6 +188,7 @@ def build() -> AnalyticsConsumer:
 
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+    start_http_server(METRICS_PORT)
     analytics = build()
     signal.signal(signal.SIGTERM, analytics.stop)
     signal.signal(signal.SIGINT, analytics.stop)

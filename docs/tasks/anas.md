@@ -58,9 +58,10 @@ Needed by everyone, so it comes first.
 
 ## 6. Monitoring (week 6)
 
-- [ ] Prometheus collecting metrics from the services and a Kafka exporter
-- [ ] Grafana dashboards: consumer lag, throughput, outbox age, failed events
-- [ ] Grafana dashboards: API latency, errors, CPU and memory
+- [x] Prometheus collecting metrics from the services and a Kafka exporter
+- [x] Grafana dashboards: consumer lag, throughput, outbox age, failed events
+- [x] Grafana dashboards: API latency, errors, CPU and memory
+- [ ] Ask Islem and Tesnim to add `/metrics` to their services (copy `app/metrics.py`), then add them to `infrastructure/prometheus/prometheus.yml`
 
 ## 7. Integration and failure tests (week 6)
 

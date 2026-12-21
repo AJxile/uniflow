@@ -155,6 +155,24 @@ Every borrow and return also saves a message in `outbox_events`, in the same
 transaction. `equipment-outbox` sends them to `campus.events` and keeps them while
 Kafka is down.
 
+### Monitoring
+
+| | Address | |
+|---|---|---|
+| Grafana | `http://127.0.0.1:3000` | dashboards, open without signing in; admin user `admin`, password `GRAFANA_ADMIN_PASSWORD` in `.env` |
+| Prometheus | `http://127.0.0.1:9090` | the raw numbers; *Status → Targets* shows what it collects |
+
+Two dashboards, in the *UniFlow* folder:
+
+- **Kafka and events**: brokers up, consumer lag, messages per second, outbox age
+  and waiting messages, failed and set-aside events.
+- **APIs and resources**: requests per second, response time, 4xx and 5xx errors,
+  CPU and memory per program.
+
+Each FastAPI service serves its numbers at `/metrics` (copy `app/metrics.py` to add
+it to another service). The consumer and the outbox publisher serve theirs on port
+9100 inside the Docker network. Grafana's very first start takes a few minutes.
+
 ### Login tokens (until the Auth service exists)
 
 Protected endpoints need a login token (JWT). Until Islem's Auth service decides

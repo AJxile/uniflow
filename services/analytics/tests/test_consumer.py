@@ -2,6 +2,8 @@
 
 from sqlalchemy import create_engine, func, select
 
+from prometheus_client import REGISTRY
+
 from app.consumer import AnalyticsConsumer
 from app.models import ProcessedEvent
 
@@ -80,6 +82,7 @@ def test_the_offset_is_committed_after_the_counts_are_saved(connection, begin, m
     assert kafka.commits == [7, 8]
     assert connection.scalar(select(func.count()).select_from(ProcessedEvent)) == 1
     assert analytics.totals == {"counted": 1, "duplicate": 1}
+    assert REGISTRY.get_sample_value("analytics_events_total", {"outcome": "duplicate"}) >= 1
     assert (tmp_path / "alive").exists()
 
 
