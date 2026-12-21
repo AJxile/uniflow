@@ -106,6 +106,14 @@ Gateway checks, with the stack running:
 bash tests/integration/gateway.sh
 ```
 
+Failure tests and load test, each in a separate copy of the stack (results in
+[docs/test-results.md](docs/test-results.md)):
+
+```bash
+bash tests/fault-tolerance/run.sh
+bash tests/load/run.sh
+```
+
 Each service runs its tests inside its Docker build:
 
 ```bash

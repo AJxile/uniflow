@@ -1,0 +1,14 @@
+# A separate copy of the stack for failure and load tests: its own databases and
+# Kafka, and no ports on this machine, so it runs beside your normal stack and
+# never touches its data. Used by run.sh and ../load/run.sh with "-p uniflow-tests".
+services:
+  postgres:
+    ports: !reset []
+  kafka:
+    ports: !reset []
+  analytics:
+    ports: !reset []
+  equipment:
+    ports: !reset []
+  gateway:
+    ports: !reset []

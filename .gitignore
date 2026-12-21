@@ -37,3 +37,6 @@ desktop.ini
 /data/
 /volumes/
 locust-report*/
+
+# --- Load test output ---
+tests/load/results/

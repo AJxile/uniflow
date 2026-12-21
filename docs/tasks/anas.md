@@ -65,12 +65,16 @@ Needed by everyone, so it comes first.
 
 ## 7. Integration and failure tests (week 6)
 
-- [ ] Consumer stop and restart: missed events are processed afterwards
-- [ ] Duplicate and invalid events: no double effects, invalid ones set aside
-- [ ] Kafka outage: outbox keeps events and sends them later
-- [ ] One broker down out of three: the system keeps working
-- [ ] Scale a consumer group and measure lag
-- [ ] Load test with Locust, recording real results
+Run with `bash tests/fault-tolerance/run.sh` and `bash tests/load/run.sh`.
+Results: [docs/test-results.md](../test-results.md).
+
+- [x] Consumer stop and restart: missed events are processed afterwards
+- [x] Duplicate and invalid events: no double effects, invalid ones set aside
+- [x] Kafka outage: outbox keeps events and sends them later
+- [x] Database outage: the consumer waits, nothing is lost
+- [ ] One broker down out of three: the system keeps working (needs Tesnim's three-broker Kafka)
+- [x] Scale a consumer group and measure lag
+- [x] Load test with Locust, recording real results
 
 ## To agree with the team
 
