@@ -28,7 +28,7 @@ def stock_of(client, item):
 
 
 def outbox(connection):
-    return [row.payload for row in connection.execute(select(OutboxEvent).order_by(OutboxEvent.created_at))]
+    return [row.payload for row in connection.execute(select(OutboxEvent).order_by(OutboxEvent.position))]
 
 
 @pytest.mark.parametrize(

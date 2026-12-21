@@ -170,6 +170,24 @@ services:
     networks:
       - uniflow
 
+  # API gateway: the one address for the website and for testing the APIs.
+  gateway:
+    image: nginx:1.30.9-alpine
+    restart: unless-stopped
+    ports:
+      # Only this machine. Set GATEWAY_BIND=0.0.0.0 in .env to show it on your network.
+      - "${GATEWAY_BIND:-127.0.0.1}:${GATEWAY_HOST_PORT:-8080}:80"
+    volumes:
+      - ./infrastructure/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./infrastructure/nginx/snippets:/etc/nginx/snippets:ro
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    networks:
+      - uniflow
+
 volumes:
   postgres-data:
   kafka-data:

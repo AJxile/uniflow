@@ -73,14 +73,24 @@ docker compose up -d --build --wait
 
 ### Addresses
 
+The website and anyone testing the APIs use the **gateway**:
+`http://127.0.0.1:8080/api/...` (for example `/api/equipment`). It sends each path
+to the service that owns it, passes the login token on, and gives every request an
+`X-Correlation-ID`. A service that isn't running yet answers `503`.
+
 | | From a container | From your own machine |
 |---|---|---|
+| Gateway | `gateway:80` | `http://127.0.0.1:8080` |
 | Kafka | `kafka:9092` | `127.0.0.1:9094` |
 | PostgreSQL | `postgres:5432` | `127.0.0.1:5433` |
 | Equipment | `equipment:8004` | `http://127.0.0.1:8004/docs` |
 | Equipment outbox | no address: it only sends to Kafka | `docker compose logs -f equipment-outbox` |
 | Analytics | `analytics:8006` | `http://127.0.0.1:8006/docs` |
 | Analytics consumer | no address: it only reads Kafka | `docker compose logs -f analytics-consumer` |
+
+All ports are bound to `127.0.0.1`, so other computers can't reach them. The
+direct service ports exist for debugging and `/docs`; only the gateway is meant
+for clients. To show the gateway on your network, set `GATEWAY_BIND=0.0.0.0` in `.env`.
 
 Each service has its own database and login, for example `equipment_db` with
 `equipment_user`. The password is `EQUIPMENT_DB_PASSWORD` in `.env`.
@@ -89,6 +99,12 @@ PostgreSQL reads the passwords only the first time it starts. After changing
 them, run `docker compose down -v` (this deletes all local data) and start again.
 
 ### Tests
+
+Gateway checks, with the stack running:
+
+```bash
+bash tests/integration/gateway.sh
+```
 
 Each service runs its tests inside its Docker build:
 

@@ -11,6 +11,7 @@ from typing import Any
 from sqlalchemy import Connection, RowMapping, insert, select, update
 
 from app.config import settings
+from app.correlation import correlation_id
 from app.models import Equipment, Loan, OutboxEvent
 from app.security import User
 
@@ -187,6 +188,7 @@ def add_event(
                 "source": "equipment-service",
                 "version": 1,
                 "aggregate_id": str(equipment_id),
+                "correlation_id": correlation_id.get(),
                 "payload": payload,
             },
         )

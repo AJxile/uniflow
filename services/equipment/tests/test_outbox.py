@@ -43,7 +43,7 @@ def queue(connection, count):
 def state(connection):
     rows = connection.execute(
         select(OutboxEvent.published_at, OutboxEvent.attempts, OutboxEvent.last_error)
-        .order_by(OutboxEvent.created_at, OutboxEvent.event_id)
+        .order_by(OutboxEvent.position)
     )
     return [(published is not None, attempts, error) for published, attempts, error in rows]
 

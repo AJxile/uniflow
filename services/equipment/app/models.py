@@ -4,7 +4,18 @@ import uuid
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, MetaData, String, func, text
+from sqlalchemy import (
+    BigInteger,
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    Identity,
+    Index,
+    MetaData,
+    String,
+    func,
+    text,
+)
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
@@ -77,12 +88,15 @@ class OutboxEvent(Base):
     __table_args__ = (
         Index(
             "ix_outbox_events_unpublished",
-            "created_at",
+            "position",
             postgresql_where=text("published_at IS NULL"),
         ),
     )
 
     event_id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    # 1, 2, 3... in the order the messages were saved, so they are sent in that order.
+    # (created_at is the same for every message saved in one transaction.)
+    position: Mapped[int] = mapped_column(BigInteger, Identity(always=True))
     topic: Mapped[str] = mapped_column(String(200))
     key: Mapped[str] = mapped_column(String(100))
     payload: Mapped[dict[str, Any]] = mapped_column(JSONB)

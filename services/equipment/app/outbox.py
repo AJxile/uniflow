@@ -47,7 +47,7 @@ class OutboxPublisher:
             rows = connection.execute(
                 select(OutboxEvent.event_id, OutboxEvent.topic, OutboxEvent.key, OutboxEvent.payload)
                 .where(OutboxEvent.published_at.is_(None))
-                .order_by(OutboxEvent.created_at, OutboxEvent.event_id)
+                .order_by(OutboxEvent.position)
                 .limit(BATCH)
                 # Another publisher, if one runs, skips the rows this one is sending.
                 .with_for_update(skip_locked=True)

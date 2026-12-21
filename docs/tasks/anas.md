@@ -46,9 +46,9 @@ Needed by everyone, so it comes first.
 
 ## 4. Nginx API gateway
 
-- [ ] Route `/api/...` to each service
-- [ ] Forward the `Authorization` header and a correlation ID
-- [ ] Only the gateway is reachable from outside the private network
+- [x] Route `/api/...` to each service (services that don't exist yet answer 503)
+- [x] Forward the `Authorization` header and a correlation ID
+- [x] Only the gateway is meant for clients; every port is bound to 127.0.0.1
 
 ## 5. Containers for all services
 
