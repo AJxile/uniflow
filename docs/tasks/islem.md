@@ -4,23 +4,23 @@ Branch: `islem`, started from `Anas`. Tick a box when the task is done **and tes
 
 ## 1. Auth service, port 8001
 
-Code and tests written, first test run still to do:
+Done and tested:
 
-- [ ] Sign up, with passwords hashed (Argon2id)
-- [ ] Login with a JWT
-- [ ] Roles: student, professor, admin
-- [ ] Profile, and user management for administrators
-- [ ] UserRegistered and UserUpdated through the outbox
+- [x] Sign up, with passwords hashed (Argon2id)
+- [x] Login with a JWT
+- [x] Roles: student, professor, admin
+- [x] Profile, and user management for administrators
+- [x] UserRegistered and UserUpdated through the outbox
 
 ## 2. Booking service, port 8002
 
-Code and tests written, first test run still to do:
+Done and tested:
 
-- [ ] Rooms: list, filter, free times, admin management
-- [ ] Book, list and cancel
-- [ ] No double booking, including ten people at the same moment
-- [ ] BookingCreated, BookingCancelled and BookingRejected through the outbox
-- [ ] Room requests from the Event service (`booking-commands`)
+- [x] Rooms: list, filter, free times, admin management
+- [x] Book, list and cancel
+- [x] No double booking, including ten people at the same moment
+- [x] BookingCreated, BookingCancelled and BookingRejected through the outbox
+- [x] Room requests from the Event service (`booking-commands`)
 
 ## 3. Later
 
