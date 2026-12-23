@@ -12,6 +12,14 @@ scrape_configs:
     static_configs:
       - targets: ["analytics:8006"]
 
+  - job_name: auth
+    static_configs:
+      - targets: ["auth:8001"]
+
+  - job_name: booking
+    static_configs:
+      - targets: ["booking:8002"]
+
   # Programs without a web API serve their numbers on port 9100.
   # dns_sd finds every copy, also after: docker compose up --scale analytics-consumer=3
   - job_name: analytics-consumer
@@ -23,6 +31,24 @@ scrape_configs:
   - job_name: equipment-outbox
     dns_sd_configs:
       - names: ["equipment-outbox"]
+        type: A
+        port: 9100
+
+  - job_name: auth-outbox
+    dns_sd_configs:
+      - names: ["auth-outbox"]
+        type: A
+        port: 9100
+
+  - job_name: booking-outbox
+    dns_sd_configs:
+      - names: ["booking-outbox"]
+        type: A
+        port: 9100
+
+  - job_name: booking-consumer
+    dns_sd_configs:
+      - names: ["booking-consumer"]
         type: A
         port: 9100
 

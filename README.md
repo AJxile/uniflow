@@ -2,8 +2,8 @@
 
 A distributed campus management system for **room reservations**, **campus events** and **equipment borrowing**, built on microservices and Apache Kafka.
 
-> Status: Kafka, PostgreSQL, Equipment and Analytics run locally. Equipment lends items
-> and publishes what happened to Kafka; Analytics counts it and shows the statistics.
+> Status: Kafka, PostgreSQL, Auth, Booking, Equipment and Analytics run locally. Booking and
+> Equipment publish what happened to Kafka; Analytics counts it and shows the statistics.
 
 ## Tech stack
 
@@ -83,6 +83,11 @@ to the service that owns it, passes the login token on, and gives every request 
 | Gateway | `gateway:80` | `http://127.0.0.1:8080` |
 | Kafka | `kafka:9092` | `127.0.0.1:9094` |
 | PostgreSQL | `postgres:5432` | `127.0.0.1:5433` |
+| Auth | `auth:8001` | `http://127.0.0.1:8001/docs` |
+| Auth outbox | no address: it only sends to Kafka | `docker compose logs -f auth-outbox` |
+| Booking | `booking:8002` | `http://127.0.0.1:8002/docs` |
+| Booking outbox | no address: it only sends to Kafka | `docker compose logs -f booking-outbox` |
+| Booking consumer | no address: it only reads Kafka | `docker compose logs -f booking-consumer` |
 | Equipment | `equipment:8004` | `http://127.0.0.1:8004/docs` |
 | Equipment outbox | no address: it only sends to Kafka | `docker compose logs -f equipment-outbox` |
 | Analytics | `analytics:8006` | `http://127.0.0.1:8006/docs` |
@@ -119,6 +124,8 @@ Each service runs its tests inside its Docker build:
 ```bash
 docker build --target test --output type=cacheonly --progress=plain services/analytics
 docker build --target test --output type=cacheonly --progress=plain services/equipment
+docker build --target test --output type=cacheonly --progress=plain services/auth
+docker build --target test --output type=cacheonly --progress=plain services/booking
 ```
 
 The first run installs PostgreSQL for the tests and takes a few minutes. Later
@@ -181,11 +188,21 @@ Each FastAPI service serves its numbers at `/metrics` (copy `app/metrics.py` to 
 it to another service). The consumer and the outbox publisher serve theirs on port
 9100 inside the Docker network. Grafana's very first start takes a few minutes.
 
-### Login tokens (until the Auth service exists)
+### Auth and Booking
 
-Protected endpoints need a login token (JWT). Until Islem's Auth service decides
-the real format, tokens are signed with `JWT_SECRET` from `.env` (HS256) and
-contain `sub` (user id), `role`, `aud` = `uniflow` and `exp`. To get a test token:
+Endpoints, rules and messages: [auth-service.md](docs/architecture/auth-service.md) and
+[booking-service.md](docs/architecture/booking-service.md). To make the first
+administrator, register an account, then:
+
+```bash
+docker compose exec auth python -m app.make_admin sara@example.com
+```
+
+### Login tokens
+
+Protected endpoints need a login token (JWT) from `POST /api/auth/login`. It is signed
+with `JWT_SECRET` from `.env` (HS256) and contains `sub` (user id), `role`, `aud` =
+`uniflow` and `exp`. For a quick test token without an account:
 
 ```bash
 docker compose exec analytics python -m app.dev_token admin

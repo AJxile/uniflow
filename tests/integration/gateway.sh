@@ -20,10 +20,19 @@ check "the login token is passed on" 200 "$(status -H "Authorization: Bearer $ST
 check "loans go to equipment" 200 "$(status -H "Authorization: Bearer $STUDENT" "$GATEWAY/api/loans/me")"
 check "analytics: students refused" 403 "$(status -H "Authorization: Bearer $STUDENT" "$GATEWAY/api/analytics/overview")"
 check "analytics: admins allowed" 200 "$(status -H "Authorization: Bearer $ADMIN" "$GATEWAY/api/analytics/overview")"
-check "a service that is not running" 503 "$(status "$GATEWAY/api/bookings")"
-check "its answer is JSON" '{"detail":"service unavailable"}' "$(curl -s "$GATEWAY/api/bookings")"
+check "a service that is not running" 503 "$(status "$GATEWAY/api/audit/logs")"
+check "its answer is JSON" '{"detail":"service unavailable"}' "$(curl -s "$GATEWAY/api/audit/logs")"
 check "unknown path" 404 "$(status "$GATEWAY/nothing-here")"
 check "no lookalike paths" 404 "$(status "$GATEWAY/api/equipmentX")"
+
+# A real account from Auth: its token must work in the other services too.
+post() { curl -s -X POST -H 'Content-Type: application/json' -d "$2" "$GATEWAY$1"; }
+email="check-$(date +%s)-$RANDOM@example.com"
+post /api/auth/register "{\"first_name\":\"Gateway\",\"last_name\":\"Check\",\"email\":\"$email\",\"password\":\"gateway-check\"}" > /dev/null
+REAL=$(post /api/auth/login "{\"email\":\"$email\",\"password\":\"gateway-check\"}" | sed -E 's/.*"access_token":"([^"]+)".*/\1/')
+for path in users/me rooms bookings/me equipment; do
+    check "a token from Auth works for /api/$path" 200 "$(status -H "Authorization: Bearer $REAL" "$GATEWAY/api/$path")"
+done
 
 header() { curl -s -D - -o /dev/null "$@" | tr -d '\r' | awk -F': ' 'tolower($1)=="x-correlation-id"{print $2}' | tail -1; }
 check "a correlation ID is kept" demo-123 "$(header -H 'X-Correlation-ID: demo-123' "$GATEWAY/health")"

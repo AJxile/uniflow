@@ -170,6 +170,115 @@ services:
     networks:
       - uniflow
 
+  # Auth API: accounts, login and roles.
+  auth:
+    build: ./services/auth
+    image: uniflow-auth
+    restart: unless-stopped
+    environment: &auth-env
+      DB_HOST: postgres
+      DB_NAME: auth_db
+      DB_USER: auth_user
+      DB_PASSWORD: ${AUTH_DB_PASSWORD:?missing in .env}
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      JWT_SECRET: ${JWT_SECRET:?missing in .env}
+    ports:
+      - "127.0.0.1:8001:8001"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - uniflow
+
+  # Auth outbox publisher: sends saved messages to Kafka.
+  auth-outbox:
+    image: uniflow-auth
+    restart: unless-stopped
+    command: ["sh", "-c", "alembic upgrade head && exec python -m app.outbox"]
+    environment: *auth-env
+    healthcheck:
+      test: ["CMD", "python", "-c", "import os, sys, time; sys.exit(time.time() - os.path.getmtime('/tmp/outbox-alive') > 30)"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    depends_on:
+      auth:
+        # Started first, so its image is built first.
+        condition: service_started
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    networks:
+      - uniflow
+
+  # Booking API: rooms and reservations.
+  booking:
+    build: ./services/booking
+    image: uniflow-booking
+    restart: unless-stopped
+    environment: &booking-env
+      DB_HOST: postgres
+      DB_NAME: booking_db
+      DB_USER: booking_user
+      DB_PASSWORD: ${BOOKING_DB_PASSWORD:?missing in .env}
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      JWT_SECRET: ${JWT_SECRET:?missing in .env}
+    ports:
+      - "127.0.0.1:8002:8002"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - uniflow
+
+  # Booking outbox publisher: sends saved messages to Kafka.
+  booking-outbox:
+    image: uniflow-booking
+    restart: unless-stopped
+    command: ["sh", "-c", "alembic upgrade head && exec python -m app.outbox"]
+    environment: *booking-env
+    healthcheck:
+      test: ["CMD", "python", "-c", "import os, sys, time; sys.exit(time.time() - os.path.getmtime('/tmp/outbox-alive') > 30)"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    depends_on:
+      booking:
+        # Started first, so its image is built first.
+        condition: service_started
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    networks:
+      - uniflow
+
+  # Booking consumer: room requests from the Event service.
+  booking-consumer:
+    image: uniflow-booking
+    restart: unless-stopped
+    command: ["sh", "-c", "alembic upgrade head && exec python -m app.consumer"]
+    environment: *booking-env
+    healthcheck:
+      test: ["CMD", "python", "-c", "import os, sys, time; sys.exit(time.time() - os.path.getmtime('/tmp/consumer-alive') > 30)"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    depends_on:
+      booking:
+        # Started first, so its image is built first.
+        condition: service_started
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    networks:
+      - uniflow
+
   # API gateway: the one address for the website and for testing the APIs.
   gateway:
     image: nginx:1.30.9-alpine
